@@ -1,0 +1,33 @@
+.DS_Store
+
+# Environment files (never commit real secrets)
+.env
+.env.*
+!.env.example
+!sample.env
+backend/.env
+backend/.env.*
+!backend/.env.example
+!backend/sample.env
+frontend/.env
+frontend/.env.*
+!frontend/.env.example
+!frontend/sample.env
+
+# Dependencies
+node_modules/
+frontend/node_modules/
+backend/node_modules/
+
+# Build and test outputs
+frontend/build/
+coverage/
+*.log
+
+# Legacy local sample uploads (production uses persistent object storage)
+backend/public/uploads/
+
+# IDE / local artifacts
+.vscode
+dump.rdb
+.eslintcache
