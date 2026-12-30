@@ -55,6 +55,27 @@ Health and readiness endpoints:
 - `GET /ready` — readiness probe (`200 READY` when MongoDB is connected, `503 NOT_READY` otherwise)
 - `GET /api-docs` — Swagger UI
 
+### Initial Database Bootstrap (First Login)
+On a fresh database, initialize the `events` counter (`next: 1`) and your first bcrypt-hashed administrator account using the idempotent script in [backend/scripts/bootstrap-db.js](backend/scripts/bootstrap-db.js):
+```bash
+cd backend
+read -r -p "Admin username: " BOOTSTRAP_USERNAME
+read -r -p "Admin email (optional): " BOOTSTRAP_EMAIL
+read -r -s -p "Admin password (min 8 chars): " BOOTSTRAP_PASSWORD; echo
+
+BOOTSTRAP_EMPLOYEE_ID=10000001 \
+BOOTSTRAP_USERNAME="$BOOTSTRAP_USERNAME" \
+BOOTSTRAP_FIRST_NAME="Admin" \
+BOOTSTRAP_LAST_NAME="User" \
+BOOTSTRAP_EMAIL="$BOOTSTRAP_EMAIL" \
+BOOTSTRAP_JOB_TITLE="Administrator" \
+BOOTSTRAP_GENDER="unspecified" \
+BOOTSTRAP_PASSWORD="$BOOTSTRAP_PASSWORD" \
+node --no-deprecation scripts/bootstrap-db.js
+
+unset BOOTSTRAP_PASSWORD BOOTSTRAP_USERNAME BOOTSTRAP_EMAIL
+```
+
 ### Frontend Setup
 ```bash
 cd frontend

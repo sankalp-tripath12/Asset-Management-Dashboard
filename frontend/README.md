@@ -1,46 +1,32 @@
-# Product Management Portal
-## Frontend
+# Asset Management Dashboard — Frontend
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+React 16 + Material-UI v4 single-page application bootstrapped with Create React App (`react-scripts` 4.0.1). Includes dashboard global search, asset/assembly/shipment management, Leaflet maps, and authenticated attachment preview/download (React-PDF + `file-viewer` + JSZip).
 
-### Environment Variables
-| Variable            | Description                    | Example Value           |
-|---------------------|--------------------------------|-------------------------|
-| `REACT_APP_API_URL` | The base URL of the API server | `http://localhost:4000` |
+## Prerequisites
+- Node.js 22 LTS recommended (`engines.node: "22.x"`)
+- Running backend API server (default `http://localhost:4000`)
 
-### Available Scripts
+## Setup
+```bash
+cd frontend
+npm install --legacy-peer-deps
+cp sample.env .env
+# Edit .env and set:
+#   REACT_APP_API_URL=http://localhost:4000
+```
 
-In the project directory, you can run:
+> Do **not** put backend secrets (`DB_URL`, `JWT_SECRET`, storage keys) in `frontend/.env`. All `REACT_APP_*` variables are embedded in the public client bundle at build time.
 
-#### `npm start`
+## Available Scripts
 
-Runs the app in the development mode.<br />
-Open [http://localhost:3000](http://localhost:3000) to view it in the browser.
+### `npm start`
+Starts the development server at [http://localhost:3000](http://localhost:3000) with `NODE_OPTIONS=--openssl-legacy-provider` enabled for OpenSSL 3 compatibility. Restart after changing `frontend/.env`.
 
-The page will reload if you make edits.<br />
-You will also see any lint errors in the console.
+### `npm test`
+Runs the Jest + React Testing Library test suite in CI mode (`CI=true`, `--watchAll=false` for single run).
 
-#### `npm test`
+### `npm run build`
+Creates an optimized production build in `frontend/build/` using `NODE_OPTIONS=--openssl-legacy-provider CI=false`.
 
-Launches the test runner in the interactive watch mode.<br />
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
-
-#### `npm run build`
-
-Builds the app for production to the `build` folder.<br />
-It correctly bundles React in production mode and optimizes the build for the best performance.
-
-The build is minified and the filenames include the hashes.<br />
-Your app is ready to be deployed!
-
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
-
-#### `npm run eject`
-
-**Note: this is a one-way operation. Once you `eject`, you can’t go back!**
-
-If you aren’t satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
-
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you’re on your own.
-
-You don’t have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn’t feel obligated to use this feature. However we understand that this tool wouldn’t be useful if you couldn’t customize it when you are ready for it.
+## Deployment (Vercel)
+Configured via [vercel.json](vercel.json) with SPA fallback rewrites to `/index.html`. Set `REACT_APP_API_URL` to your deployed Render backend URL (no trailing slash) in Vercel Project Settings **before** building.
