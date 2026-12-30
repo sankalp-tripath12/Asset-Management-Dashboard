@@ -1,0 +1,44 @@
+services:
+  - type: web
+    name: asset-management-dashboard-api
+    runtime: node
+    rootDir: backend
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 4000
+      - key: ENABLE_CACHE
+        value: "false"
+      - key: CACHE_MINUTES
+        value: "60"
+      - key: ALLOW_SAMPLE_DATA_LOAD
+        value: "false"
+      - key: STORAGE_PROVIDER
+        value: cloudinary
+      - key: CLOUDINARY_FOLDER
+        value: asset-management-attachments
+      # Set the following secrets in the Render dashboard (never commit real values)
+      - key: DB_URL
+        sync: false
+      - key: CORS_URL
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: AUTH_ENCRYPTION_KEY
+        sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      # Optional: set to your deployed Render API URL for Swagger UI (/api-docs)
+      - key: PRODUCTION_URL
+        sync: false
