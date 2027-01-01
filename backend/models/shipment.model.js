@@ -41,7 +41,6 @@ Shipment.static({
 })
 
 Shipment.index({ status: 1, created: -1 });
-Shipment.index({ 'attachments.uuid': 1 });
 
 const Shipments = mongoose.model('shipment', Shipment);
 
