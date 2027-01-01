@@ -15,7 +15,7 @@ Formerly known as **Product Management Portal** (originally developed by the ups
 
 ## Technology Stack
 - **Frontend:** React 16.13, Create React App (`react-scripts` 4.0.1), Material-UI v4, React Router v5, Leaflet, React-PDF, TypeScript
-- **Backend:** Node.js (`>=18.18.0`), Express 4, Mongoose 5, MongoDB Atlas (replica set required for transactions), optional Redis (`redis` v3), Multer, Swagger UI Express
+- **Backend:** Node.js (`>=18.18.0`, Node 22 LTS pinned on Render/Vercel), Express 4, Mongoose 5, MongoDB Atlas (replica set required for transactions), optional Redis (`redis` v3), Multer 2.5, Swagger UI Express
 - **Security:** `bcryptjs` password hashing, `jsonwebtoken` (HS256) Bearer auth, AES-256-GCM authenticated encryption, `helmet`, `express-rate-limit`
 - **File Storage:** Cloudinary or S3-compatible object storage (AWS S3 / Cloudflare R2 / Backblaze B2 / MinIO), with safe local dev and memory test adapters
 
@@ -98,18 +98,26 @@ npm run build
 
 ## Testing
 ```bash
-# Backend unit and HTTP integration tests
+# Backend unit and HTTP integration tests (53 passing)
 cd backend && npm test -- --exit
 
-# Frontend unit tests
-cd frontend && NODE_OPTIONS=--openssl-legacy-provider npm test -- --watchAll=false
+# Frontend unit tests (4 suites, 6 passing)
+cd frontend && npm test -- --watchAll=false
 ```
+
+## API & Data Integrity Notes
+- Transactional write routes (`POST/PATCH /assets`, `POST/PATCH /assets/assembly`, `POST/PATCH /shipments`) invalidate cache and send HTTP responses only after the MongoDB transaction commits, preventing stale read-after-write results.
+- Mongoose `ValidationError` and `CastError` responses return HTTP `400` (`validation_error`) instead of HTTP `500`.
+- Attachment download and deletion use `GET/DELETE /attachments/:uuid`; upload uses `POST /attachments/shipment/:key`.
+- Note: The upstream data model does not expose `DELETE /assets/:serial`, `DELETE /shipments/:key`, or a collection-listing `GET /employees` route.
 
 ## Security Notes
 - Passwords are hashed with `bcryptjs` and excluded by default (`select: false`). Legacy plaintext accounts automatically upgrade to bcrypt on successful login while `ALLOW_LEGACY_PLAINTEXT_PASSWORDS` is not set to `false`.
 - All resource, employee, sample-data, and attachment endpoints require authentication (`Authorization: Bearer <token>`).
 - Sample data `/load` endpoints are automatically blocked (`403`) in production unless `ALLOW_SAMPLE_DATA_LOAD=true`.
 - Local disk attachment storage is disabled in production to prevent data loss on ephemeral filesystems (Render). Configure Cloudinary or S3-compatible storage before enabling production uploads.
+- `multer` is upgraded to `2.5.0` (removing legacy `busboy`/`dicer` DoS advisories) and direct frontend `lodash` is upgraded to `4.18.1`. Remaining `npm audit` findings are tied to major legacy dependencies (`mongoose` 5 → 8, CRA 4 / React 16 → Vite / React 18) and should be scheduled as separate migrations.
+- **Pre-production reminder:** Rotate your MongoDB Atlas database user password before configuring `DB_URL` on Render, and restrict the Atlas user to `readWrite` on `asset_management` only.
 
 ## Contributors
 Original upstream project (`https://github.com/sstawiarski/asset-management-dashboard`):
