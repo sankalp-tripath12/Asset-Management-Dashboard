@@ -597,6 +597,9 @@ router.post('/', requireAuth, async (req, res, err) => {
   } catch (err) {
     console.log(err)
     if (!res.headersSent) {
+      if (err && (err.name === 'ValidationError' || err.name === 'CastError')) {
+        return res.status(400).json({ message: err.message || "Invalid asset payload", internalCode: "validation_error" });
+      }
       res.status(500).json({ message: "Internal server error", internalCode: "internal_server_error" });
     }
   } finally {
@@ -819,6 +822,12 @@ router.patch("/", requireAuth, async (req, res) => {
   } catch (err) {
     console.log(err);
     if (!res.headersSent) {
+      if (err && (err.name === 'ValidationError' || err.name === 'CastError')) {
+        return res.status(400).json({
+          message: err.message || "Invalid asset update payload",
+          internal_code: "validation_error"
+        });
+      }
       return res.status(500).json({
         message: "Error updating assets",
         internal_code: "asset_update_error"
@@ -949,6 +958,12 @@ router.post('/assembly', requireAuth, async (req, res, err) => {
   catch (err) {
     console.log(err)
     if (!res.headersSent) {
+      if (err && (err.name === 'ValidationError' || err.name === 'CastError')) {
+        return res.status(400).json({
+          message: err.message || "Invalid assembly payload",
+          internalCode: "validation_error"
+        });
+      }
       res.status(500).json({
         message: "Error creating assembly",
         interalCode: "assembly_creation_error"
@@ -1075,6 +1090,12 @@ router.patch('/assembly', requireAuth, async (req, res) => {
   } catch (err) {
     console.log(err);
     if (!res.headersSent) {
+      if (err && (err.name === 'ValidationError' || err.name === 'CastError')) {
+        return res.status(400).json({
+          message: err.message || "Invalid assembly update payload",
+          internalCode: "validation_error"
+        });
+      }
       res.status(500).json({ message: "Error updating assembly", internalCode: "assembly_update_error" });
     }
   } finally {

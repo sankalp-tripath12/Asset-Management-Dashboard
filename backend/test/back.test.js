@@ -1009,6 +1009,64 @@ describe('Route Correctness, Async Loads & Attachment Lifecycle (Mocked DB)', ()
             mongoose.clearCache = origClearCache;
         }
     });
+
+    it('returns HTTP 400 (not 500) on Mongoose ValidationError in POST /shipments and POST /assets', async () => {
+        const origStartSession = mongoose.startSession;
+        const origAssetFind = Asset.find;
+        const origAssetCreate = Asset.create;
+        const origAssetUpdateMany = Asset.updateMany;
+        const origShipCreate = Shipment.create;
+        const origCounterFindOneAndUpdate = Counter.findOneAndUpdate;
+        const origEventCreate = Event.create;
+
+        mongoose.startSession = async () => ({
+            withTransaction: async (fn) => fn(),
+            endSession: () => {}
+        });
+        Asset.find = async () => [];
+        Asset.updateMany = () => ({ session: async () => ({ nModified: 1 }) });
+        Counter.findOneAndUpdate = () => ({ session: async () => ({ next: 70 }) });
+        Event.create = async () => [{ key: 'SHIP-70' }];
+
+        const shipValErr = new Error('shipment validation failed: manifest.0.name: Path `name` is required.');
+        shipValErr.name = 'ValidationError';
+        Shipment.create = async () => { throw shipValErr; };
+
+        const assetValErr = new Error('asset validation failed: assetName: Path `assetName` is required.');
+        assetValErr.name = 'ValidationError';
+        Asset.create = async () => { throw assetValErr; };
+
+        try {
+            const token = issueToken({ employeeId: 101, username: 'jsmith' });
+            const shipRes = await request(app)
+                .post('/shipments')
+                .set('Authorization', `Bearer ${token}`)
+                .send({
+                    shipFrom: '507f1f77bcf86cd799439011',
+                    shipTo: '507f1f77bcf86cd799439012',
+                    shipmentType: 'Outgoing',
+                    override: true,
+                    manifest: [{ serial: 'S-BAD', serialized: true }]
+                });
+            assert.strictEqual(shipRes.status, 400);
+            assert.strictEqual(shipRes.body.internalCode, 'validation_error');
+
+            const assetRes = await request(app)
+                .post('/assets')
+                .set('Authorization', `Bearer ${token}`)
+                .send({ type: 'list', list: ['A-BAD'], assetName: 'Bad', owner: 'Acme' });
+            assert.strictEqual(assetRes.status, 400);
+            assert.strictEqual(assetRes.body.internalCode, 'validation_error');
+        } finally {
+            mongoose.startSession = origStartSession;
+            Asset.find = origAssetFind;
+            Asset.create = origAssetCreate;
+            Asset.updateMany = origAssetUpdateMany;
+            Shipment.create = origShipCreate;
+            Counter.findOneAndUpdate = origCounterFindOneAndUpdate;
+            Event.create = origEventCreate;
+        }
+    });
 });
 
 describe('Cache Helper Safety (Redis disabled)', () => {

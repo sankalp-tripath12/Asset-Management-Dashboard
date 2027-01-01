@@ -698,6 +698,12 @@ router.post('/', requireAuth, async (req, res, err) => {
     catch (err) {
         console.log(err)
         if (!res.headersSent) {
+            if (err && (err.name === 'ValidationError' || err.name === 'CastError')) {
+                return res.status(400).json({
+                    message: err.message || "Invalid shipment payload",
+                    internalCode: "validation_error"
+                });
+            }
             res.status(500).json({
                 message: "Error creating shipment",
                 interalCode: "shipment_creation_error"
@@ -840,6 +846,12 @@ router.patch('/', requireAuth, async (req, res) => {
     } catch (err) {
         console.log(err);
         if (!res.headersSent) {
+            if (err && (err.name === 'ValidationError' || err.name === 'CastError')) {
+                return res.status(400).json({
+                    message: err.message || "Invalid shipment update payload",
+                    internal_code: "validation_error"
+                });
+            }
             res.status(500).json({ message: "Error updating shipment", internal_code: "shipment_update_error" });
         }
     } finally {
