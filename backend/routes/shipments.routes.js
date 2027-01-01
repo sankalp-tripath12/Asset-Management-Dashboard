@@ -462,8 +462,14 @@ router.post('/', requireAuth, async (req, res, err) => {
         return res.status(400).json({ message: "Valid shipFrom and shipTo location IDs are required", internalCode: "invalid_location_id" });
     }
     const session = await mongoose.startSession();
+    let responseStatus = 200;
+    let responseBody = null;
+    let collectionsToClear = null;
     try {
         await session.withTransaction(async () => {
+            responseStatus = 200;
+            responseBody = null;
+            collectionsToClear = null;
 
             const username = { employeeId: req.user.employeeId }; //get unique user info
             const serials = req.body["manifest"] ? req.body["manifest"].filter(item => item["serial"] !== "N/A").map(asset => asset["serial"]) : [];
@@ -587,9 +593,10 @@ router.post('/', requireAuth, async (req, res, err) => {
                 }
             }
 
-            /* If no assets were found, return 404 and don't create shipment */
+            /* If no assets were found, return 400 and don't create shipment */
             if (updatedSerials.length === 0) {
-                res.status(400).json({ message: "No assets were added to the shipment", internalCode: "shipment_no_override" });
+                responseStatus = 400;
+                responseBody = { message: "No assets were added to the shipment", internalCode: "shipment_no_override" };
                 return;
             }
 
@@ -674,18 +681,28 @@ router.post('/', requireAuth, async (req, res, err) => {
 
             await Shipment.create([shipment], { session: session });
 
-            await mongoose.clearCache({ collection: ['assets', 'events', 'shipments'] }, true);
-
-            res.status(200).json({ message: "Successfully created shipment" })
+            collectionsToClear = ['assets', 'events', 'shipments'];
+            responseStatus = 200;
+            responseBody = { message: "Successfully created shipment" };
         });
+
+        if (collectionsToClear) {
+            await mongoose.clearCache({ collection: collectionsToClear }, true);
+        }
+
+        if (responseBody && !res.headersSent) {
+            return res.status(responseStatus).json(responseBody);
+        }
 
     }
     catch (err) {
         console.log(err)
-        res.status(500).json({
-            message: "Error creating shipment",
-            interalCode: "shipment_creation_error"
-        })
+        if (!res.headersSent) {
+            res.status(500).json({
+                message: "Error creating shipment",
+                interalCode: "shipment_creation_error"
+            });
+        }
     } finally {
         session.endSession();
     }
@@ -709,15 +726,23 @@ router.patch('/', requireAuth, async (req, res) => {
         return acc;
     }, {});
 
+    let responseStatus = 200;
+    let responseBody = null;
+    let collectionsToClear = null;
     try {
         await session.withTransaction(async () => {
+            responseStatus = 200;
+            responseBody = null;
+            collectionsToClear = null;
 
             const foundShipments = await Shipment.find({ key: { $in: shipments } });
             const updatedShipments = await Shipment.updateMany({ key: { $in: shipments } }, updateObject).session(session);
 
             if (!updatedShipments.n) {
                 /* Document(s) with key not found */
-                res.status(404).json({ message: "Shipment not found", internal_code: "shipment_not_found" });
+                responseStatus = 404;
+                responseBody = { message: "Shipment not found", internal_code: "shipment_not_found" };
+                return;
             } else {
 
                 /* Update was successful */
@@ -798,15 +823,25 @@ router.patch('/', requireAuth, async (req, res) => {
                     }], { session: session });
                 }
 
-                await mongoose.clearCache({ collection: ['assets', 'events', 'shipments'] }, true);
-
-                res.status(200).json({ message: "Shipment(s) successfully updated" });
+                collectionsToClear = ['assets', 'events', 'shipments'];
+                responseStatus = 200;
+                responseBody = { message: "Shipment(s) successfully updated" };
             }
         });
 
+        if (collectionsToClear) {
+            await mongoose.clearCache({ collection: collectionsToClear }, true);
+        }
+
+        if (responseBody && !res.headersSent) {
+            return res.status(responseStatus).json(responseBody);
+        }
+
     } catch (err) {
         console.log(err);
-        res.status(500).json({ message: "Error updating shipment", internal_code: "shipment_update_error" });
+        if (!res.headersSent) {
+            res.status(500).json({ message: "Error updating shipment", internal_code: "shipment_update_error" });
+        }
     } finally {
         session.endSession();
     }

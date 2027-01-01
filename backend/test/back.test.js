@@ -775,6 +775,240 @@ describe('Route Correctness, Async Loads & Attachment Lifecycle (Mocked DB)', ()
             Event.create = origEventCreate;
         }
     });
+
+    it('POST /assets sends 200 and clears cache only after commit completes', async () => {
+        const origStartSession = mongoose.startSession;
+        const origAssetFind = Asset.find;
+        const origAssetCreate = Asset.create;
+        const origCounterFindOneAndUpdate = Counter.findOneAndUpdate;
+        const origEventCreate = Event.create;
+        const origClearCache = mongoose.clearCache;
+
+        let committed = false;
+        let ended = false;
+        let clearedAfterCommit = false;
+
+        mongoose.startSession = async () => ({
+            withTransaction: async (fn) => {
+                await fn();
+                await new Promise((r) => setTimeout(r, 20));
+                committed = true;
+            },
+            endSession: () => { ended = true; }
+        });
+        Asset.find = async () => [];
+        Asset.create = async () => [{}];
+        Counter.findOneAndUpdate = () => ({ session: async () => ({ next: 50 }) });
+        Event.create = async () => [{ key: 'CRE-50' }];
+        mongoose.clearCache = async () => {
+            assert.strictEqual(committed, true, 'clearCache must run after transaction commit');
+            clearedAfterCommit = true;
+        };
+
+        try {
+            const token = issueToken({ employeeId: 101, username: 'jsmith' });
+            const res = await request(app)
+                .post('/assets')
+                .set('Authorization', `Bearer ${token}`)
+                .send({ type: 'list', list: ['TX-SER-1'], assetName: 'Sensor', owner: 'Acme' });
+
+            assert.strictEqual(res.status, 200);
+            assert.strictEqual(committed, true);
+            assert.strictEqual(clearedAfterCommit, true);
+            assert.strictEqual(ended, true);
+        } finally {
+            mongoose.startSession = origStartSession;
+            Asset.find = origAssetFind;
+            Asset.create = origAssetCreate;
+            Counter.findOneAndUpdate = origCounterFindOneAndUpdate;
+            Event.create = origEventCreate;
+            mongoose.clearCache = origClearCache;
+        }
+    });
+
+    it('POST /assets returns single 500 without duplicate headers if commit fails', async () => {
+        const origStartSession = mongoose.startSession;
+        const origAssetFind = Asset.find;
+        const origAssetCreate = Asset.create;
+        const origCounterFindOneAndUpdate = Counter.findOneAndUpdate;
+        const origEventCreate = Event.create;
+
+        mongoose.startSession = async () => ({
+            withTransaction: async (fn) => {
+                await fn();
+                throw new Error('Simulated POST /assets commit failure');
+            },
+            endSession: () => {}
+        });
+        Asset.find = async () => [];
+        Asset.create = async () => [{}];
+        Counter.findOneAndUpdate = () => ({ session: async () => ({ next: 51 }) });
+        Event.create = async () => [{ key: 'CRE-51' }];
+
+        try {
+            const token = issueToken({ employeeId: 101, username: 'jsmith' });
+            const res = await request(app)
+                .post('/assets')
+                .set('Authorization', `Bearer ${token}`)
+                .send({ type: 'list', list: ['TX-SER-2'], assetName: 'Sensor', owner: 'Acme' });
+
+            assert.strictEqual(res.status, 500);
+            assert.strictEqual(res.body.internalCode, 'internal_server_error');
+        } finally {
+            mongoose.startSession = origStartSession;
+            Asset.find = origAssetFind;
+            Asset.create = origAssetCreate;
+            Counter.findOneAndUpdate = origCounterFindOneAndUpdate;
+            Event.create = origEventCreate;
+        }
+    });
+
+    it('POST /assets/assembly and PATCH /assets/assembly clear cache only after commit', async () => {
+        const origStartSession = mongoose.startSession;
+        const origAssetFind = Asset.find;
+        const origAssetCreate = Asset.create;
+        const origAssetUpdateOne = Asset.updateOne;
+        const origAssetUpdateMany = Asset.updateMany;
+        const origCounterFindOneAndUpdate = Counter.findOneAndUpdate;
+        const origEventCreate = Event.create;
+        const origClearCache = mongoose.clearCache;
+
+        let committed = false;
+        let clearedCount = 0;
+
+        mongoose.startSession = async () => ({
+            withTransaction: async (fn) => {
+                committed = false;
+                await fn();
+                await new Promise((r) => setTimeout(r, 15));
+                committed = true;
+            },
+            endSession: () => {}
+        });
+        Asset.find = async () => [];
+        Asset.create = async () => [{}];
+        Asset.updateOne = () => ({ session: async () => ({ nModified: 1 }) });
+        Asset.updateMany = () => ({ session: async () => ({ nModified: 1 }) });
+        Counter.findOneAndUpdate = () => ({ session: async () => ({ next: 52 }) });
+        Event.create = async () => [{ key: 'ACR-52' }];
+        mongoose.clearCache = async () => {
+            assert.strictEqual(committed, true, 'clearCache must run after assembly commit');
+            clearedCount += 1;
+        };
+
+        try {
+            const token = issueToken({ employeeId: 101, username: 'jsmith' });
+            const createRes = await request(app)
+                .post('/assets/assembly')
+                .set('Authorization', `Bearer ${token}`)
+                .send({ serial: 'ASM-TX-1', type: 'Carrier', owner: 'Acme', missingItems: [], assets: ['C-1'] });
+            assert.strictEqual(createRes.status, 200);
+            assert.strictEqual(committed, true);
+
+            const patchRes = await request(app)
+                .patch('/assets/assembly')
+                .set('Authorization', `Bearer ${token}`)
+                .send({ serial: 'ASM-TX-1', missingItems: [], assets: ['C-1'] });
+            assert.strictEqual(patchRes.status, 200);
+            assert.strictEqual(committed, true);
+            assert.strictEqual(clearedCount, 2);
+        } finally {
+            mongoose.startSession = origStartSession;
+            Asset.find = origAssetFind;
+            Asset.create = origAssetCreate;
+            Asset.updateOne = origAssetUpdateOne;
+            Asset.updateMany = origAssetUpdateMany;
+            Counter.findOneAndUpdate = origCounterFindOneAndUpdate;
+            Event.create = origEventCreate;
+            mongoose.clearCache = origClearCache;
+        }
+    });
+
+    it('POST /shipments and PATCH /shipments clear cache and respond only after commit', async () => {
+        const origStartSession = mongoose.startSession;
+        const origAssetFind = Asset.find;
+        const origAssetUpdateMany = Asset.updateMany;
+        const origShipFind = Shipment.find;
+        const origShipCreate = Shipment.create;
+        const origShipUpdateMany = Shipment.updateMany;
+        const origLocationFindById = Location.findById;
+        const origCounterFindOneAndUpdate = Counter.findOneAndUpdate;
+        const origEventCreate = Event.create;
+        const origClearCache = mongoose.clearCache;
+
+        let committed = false;
+        let clearedCount = 0;
+
+        mongoose.startSession = async () => ({
+            withTransaction: async (fn) => {
+                committed = false;
+                await fn();
+                await new Promise((r) => setTimeout(r, 15));
+                committed = true;
+            },
+            endSession: () => {}
+        });
+        Asset.find = (query) => {
+            if (query && query.parentId && query.parentId.$in) {
+                return { select: async () => [] };
+            }
+            return Promise.resolve([]);
+        };
+        Asset.updateMany = () => ({ session: async () => ({ nModified: 1 }) });
+        Shipment.create = async () => [{}];
+        Shipment.find = async () => [{ key: 'SHIP-60', status: 'Staging', manifest: [], shipFrom: '507f1f77bcf86cd799439011', shipTo: '507f1f77bcf86cd799439012' }];
+        Shipment.updateMany = () => ({ session: async () => ({ n: 1, nModified: 1 }) });
+        Location.findById = async () => ({ locationName: 'QA Yard' });
+        Counter.findOneAndUpdate = () => ({ session: async () => ({ next: 60 }) });
+        Event.create = async () => [{ key: 'SHIP-60' }];
+        mongoose.clearCache = async () => {
+            assert.strictEqual(committed, true, 'clearCache must run after shipment commit');
+            clearedCount += 1;
+        };
+
+        try {
+            const token = issueToken({ employeeId: 101, username: 'jsmith' });
+            const createRes = await request(app)
+                .post('/shipments')
+                .set('Authorization', `Bearer ${token}`)
+                .send({
+                    shipFrom: '507f1f77bcf86cd799439011',
+                    shipTo: '507f1f77bcf86cd799439012',
+                    shipmentType: 'Outgoing',
+                    override: true,
+                    manifest: [{ serial: 'S-1', serialized: true }]
+                });
+            assert.strictEqual(createRes.status, 200);
+            assert.strictEqual(committed, true);
+
+            const patchRes = await request(app)
+                .patch('/shipments')
+                .set('Authorization', `Bearer ${token}`)
+                .send({ shipments: ['SHIP-60'], update: { status: 'Completed' } });
+            assert.strictEqual(patchRes.status, 200);
+            assert.strictEqual(committed, true);
+            assert.strictEqual(clearedCount, 2);
+
+            Shipment.updateMany = () => ({ session: async () => ({ n: 0, nModified: 0 }) });
+            const notFoundRes = await request(app)
+                .patch('/shipments')
+                .set('Authorization', `Bearer ${token}`)
+                .send({ shipments: ['SHIP-MISSING'], update: { status: 'Completed' } });
+            assert.strictEqual(notFoundRes.status, 404);
+            assert.strictEqual(notFoundRes.body.internal_code, 'shipment_not_found');
+        } finally {
+            mongoose.startSession = origStartSession;
+            Asset.find = origAssetFind;
+            Asset.updateMany = origAssetUpdateMany;
+            Shipment.find = origShipFind;
+            Shipment.create = origShipCreate;
+            Shipment.updateMany = origShipUpdateMany;
+            Location.findById = origLocationFindById;
+            Counter.findOneAndUpdate = origCounterFindOneAndUpdate;
+            Event.create = origEventCreate;
+            mongoose.clearCache = origClearCache;
+        }
+    });
 });
 
 describe('Cache Helper Safety (Redis disabled)', () => {

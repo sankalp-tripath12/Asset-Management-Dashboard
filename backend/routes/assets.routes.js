@@ -456,9 +456,16 @@ router.get("/", requireAuth, async (req, res, err) => {
  */
 router.post('/', requireAuth, async (req, res, err) => {
   const session = await mongoose.startSession();
+  let responseStatus = 200;
+  let responseBody = null;
+  let collectionsToClear = null;
   try {
 
     await session.withTransaction(async () => {
+      responseStatus = 200;
+      responseBody = null;
+      collectionsToClear = null;
+
       const { serialBase, list, beginRange, endRange, owner, type, assetName, initialLocation } = req.body;
 
       const invalid = [];
@@ -467,7 +474,8 @@ router.post('/', requireAuth, async (req, res, err) => {
       //creating from a list of predefined serials
       if (type === "list") {
         if (!Array.isArray(list) || !assetName || !owner) {
-          res.status(400).json({ message: "Missing required asset creation fields", internalCode: "invalid_asset_payload" });
+          responseStatus = 400;
+          responseBody = { message: "Missing required asset creation fields", internalCode: "invalid_asset_payload" };
           return;
         }
         const created = [];
@@ -512,19 +520,20 @@ router.post('/', requireAuth, async (req, res, err) => {
           }
         }], { session: session });
 
-        await mongoose.clearCache({ collection: ['assets', 'events'] }, true);
-
-        res.status(200).json({
+        collectionsToClear = ['assets', 'events'];
+        responseStatus = 200;
+        responseBody = {
           message: "Successfully created assets",
           invalid: invalid
-        })
+        };
 
         //create assets from a specified range
       } else if (type === "range") {
         const beginningSerial = parseInt(beginRange, 10);
         const endingSerial = parseInt(endRange, 10);
         if (!Number.isFinite(beginningSerial) || !Number.isFinite(endingSerial) || endingSerial < beginningSerial || (endingSerial - beginningSerial) > 500) {
-          res.status(400).json({ message: "Invalid serial range (maximum 500 assets per request)", internalCode: "invalid_serial_range" });
+          responseStatus = 400;
+          responseBody = { message: "Invalid serial range (maximum 500 assets per request)", internalCode: "invalid_serial_range" };
           return;
         }
         const createdSerials = [];
@@ -564,21 +573,32 @@ router.post('/', requireAuth, async (req, res, err) => {
           }
         }], { session: session });
 
-        await mongoose.clearCache({ collection: ['assets', 'events'] }, true);
-
+        collectionsToClear = ['assets', 'events'];
+        responseStatus = 200;
         //send back success message with any serials that could not be provisioned
-        res.status(200).json({
+        responseBody = {
           message: "Successfully created assets",
           invalid: invalid
-        });
+        };
       } else {
-        res.status(403).json({ message: "Type selection missing", internalCode: "type_selection_missing" });
+        responseStatus = 403;
+        responseBody = { message: "Type selection missing", internalCode: "type_selection_missing" };
       }
     });
 
+    if (collectionsToClear) {
+      await mongoose.clearCache({ collection: collectionsToClear }, true);
+    }
+
+    if (responseBody && !res.headersSent) {
+      return res.status(responseStatus).json(responseBody);
+    }
+
   } catch (err) {
     console.log(err)
-    res.status(500).json({ message: "Internal server error", internalCode: "internal_server_error" });
+    if (!res.headersSent) {
+      res.status(500).json({ message: "Internal server error", internalCode: "internal_server_error" });
+    }
   } finally {
     session.endSession();
   }
@@ -849,8 +869,14 @@ router.post('/assembly', requireAuth, async (req, res, err) => {
     return res.status(400).json({ message: "Missing required assembly fields", internalCode: "invalid_assembly_payload" });
   }
   const session = await mongoose.startSession();
+  let responseStatus = 200;
+  let responseBody = null;
+  let collectionsToClear = null;
   try {
     await session.withTransaction(async () => {
+      responseStatus = 200;
+      responseBody = null;
+      collectionsToClear = null;
 
       const username = { employeeId: req.user.employeeId }; //get unique user info
 
@@ -906,18 +932,28 @@ router.post('/assembly', requireAuth, async (req, res, err) => {
         }
       }], { session: session });
 
-      await mongoose.clearCache({ collection: ['assets', 'events'] }, true);
-
-      res.status(200).json({ message: "Successfully created assembly", key: `CRE-${count.next}` });
+      collectionsToClear = ['assets', 'events'];
+      responseStatus = 200;
+      responseBody = { message: "Successfully created assembly", key: `CRE-${count.next}` };
     });
+
+    if (collectionsToClear) {
+      await mongoose.clearCache({ collection: collectionsToClear }, true);
+    }
+
+    if (responseBody && !res.headersSent) {
+      return res.status(responseStatus).json(responseBody);
+    }
 
   }
   catch (err) {
     console.log(err)
-    res.status(500).json({
-      message: "Error creating assembly",
-      interalCode: "assembly_creation_error"
-    })
+    if (!res.headersSent) {
+      res.status(500).json({
+        message: "Error creating assembly",
+        interalCode: "assembly_creation_error"
+      });
+    }
   } finally {
     session.endSession();
   }
@@ -928,8 +964,15 @@ router.post('/assembly', requireAuth, async (req, res, err) => {
  */
 router.patch('/assembly', requireAuth, async (req, res) => {
   const session = await mongoose.startSession();
+  let responseStatus = 200;
+  let responseBody = null;
+  let collectionsToClear = null;
   try {
     await session.withTransaction(async () => {
+      responseStatus = 200;
+      responseBody = null;
+      collectionsToClear = null;
+
       const { serial, missingItems, assets } = req.body;
       const username = { employeeId: req.user.employeeId };
 
@@ -1016,14 +1059,24 @@ router.patch('/assembly', requireAuth, async (req, res) => {
         ], { session: session });
       }
 
-      await mongoose.clearCache({ collection: ['assets', 'events'] }, true);
-
-      res.status(200).json({ message: "Successfully updated assembly" });
+      collectionsToClear = ['assets', 'events'];
+      responseStatus = 200;
+      responseBody = { message: "Successfully updated assembly" };
     });
+
+    if (collectionsToClear) {
+      await mongoose.clearCache({ collection: collectionsToClear }, true);
+    }
+
+    if (responseBody && !res.headersSent) {
+      return res.status(responseStatus).json(responseBody);
+    }
 
   } catch (err) {
     console.log(err);
-    res.status(500).json({ message: "Error updating assembly", internalCode: "assembly_update_error" });
+    if (!res.headersSent) {
+      res.status(500).json({ message: "Error updating assembly", internalCode: "assembly_update_error" });
+    }
   } finally {
     session.endSession();
   }
