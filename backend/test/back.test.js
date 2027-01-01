@@ -302,7 +302,7 @@ describe('HTTP Server & Route Security Integration', () => {
         let updateCalled = false;
         Employee.updateOne = async () => {
             updateCalled = true;
-            return { n: 1, nModified: 1 };
+            return { matchedCount: 1, modifiedCount: 1 };
         };
 
         try {
@@ -419,7 +419,7 @@ describe('Authentication, Authorization & Migration Flows (Mocked DB)', () => {
         });
         Employee.updateOne = async (filter, update) => {
             updatedPayload = { filter, update };
-            return { n: 1, nModified: 1 };
+            return { matchedCount: 1, modifiedCount: 1 };
         };
 
         const res = await request(app)
@@ -507,7 +507,7 @@ describe('Authentication, Authorization & Migration Flows (Mocked DB)', () => {
         let capturedUpdate = null;
         Employee.updateOne = async (filter, update) => {
             capturedUpdate = { filter, update };
-            return { n: 1, nModified: 1 };
+            return { matchedCount: 1, modifiedCount: 1 };
         };
 
         const token = issueToken({ employeeId: 101, username: 'jsmith' });
@@ -618,7 +618,7 @@ describe('Route Correctness, Async Loads & Attachment Lifecycle (Mocked DB)', ()
 
         Shipment.updateOne = async (filter, update) => {
             storedAttachments.push(...update.$push.attachments.$each);
-            return { n: 1, nModified: 1 };
+            return { matchedCount: 1, modifiedCount: 1 };
         };
 
         // Missing shipment returns 404 before storing file
@@ -669,7 +669,7 @@ describe('Route Correctness, Async Loads & Attachment Lifecycle (Mocked DB)', ()
     it('rolls back uploaded storage object if database update fails during upload', async () => {
         const token = issueToken({ employeeId: 101, username: 'jsmith' });
         Shipment.findOne = async () => ({ _id: 'mock-id' });
-        Shipment.updateOne = async () => ({ n: 0, nModified: 0 });
+        Shipment.updateOne = async () => ({ matchedCount: 0, modifiedCount: 0 });
 
         const res = await request(app)
             .post('/attachments/shipment/SHIP-1001')
@@ -708,7 +708,7 @@ describe('Route Correctness, Async Loads & Attachment Lifecycle (Mocked DB)', ()
         Asset.find = (query) => ({
             select: async () => (query.assetType === 'Asset' ? [{ serial: 'SER-1', parentId: null, assetName: 'Probe' }] : [])
         });
-        Asset.updateMany = () => ({ session: async () => ({ nModified: 1 }) });
+        Asset.updateMany = () => ({ session: async () => ({ modifiedCount: 1 }) });
         Counter.findOneAndUpdate = () => ({ session: async () => ({ next: 42 }) });
         Event.create = async () => [{ key: 'REA-42' }];
         mongoose.clearCache = async () => {
@@ -754,7 +754,7 @@ describe('Route Correctness, Async Loads & Attachment Lifecycle (Mocked DB)', ()
         Asset.find = (query) => ({
             select: async () => (query.assetType === 'Asset' ? [{ serial: 'SER-2', parentId: null, assetName: 'Probe' }] : [])
         });
-        Asset.updateMany = () => ({ session: async () => ({ nModified: 1 }) });
+        Asset.updateMany = () => ({ session: async () => ({ modifiedCount: 1 }) });
         Counter.findOneAndUpdate = () => ({ session: async () => ({ next: 43 }) });
         Event.create = async () => [{ key: 'REA-43' }];
 
@@ -887,8 +887,8 @@ describe('Route Correctness, Async Loads & Attachment Lifecycle (Mocked DB)', ()
         });
         Asset.find = async () => [];
         Asset.create = async () => [{}];
-        Asset.updateOne = () => ({ session: async () => ({ nModified: 1 }) });
-        Asset.updateMany = () => ({ session: async () => ({ nModified: 1 }) });
+        Asset.updateOne = () => ({ session: async () => ({ modifiedCount: 1 }) });
+        Asset.updateMany = () => ({ session: async () => ({ modifiedCount: 1 }) });
         Counter.findOneAndUpdate = () => ({ session: async () => ({ next: 52 }) });
         Event.create = async () => [{ key: 'ACR-52' }];
         mongoose.clearCache = async () => {
@@ -954,10 +954,10 @@ describe('Route Correctness, Async Loads & Attachment Lifecycle (Mocked DB)', ()
             }
             return Promise.resolve([]);
         };
-        Asset.updateMany = () => ({ session: async () => ({ nModified: 1 }) });
+        Asset.updateMany = () => ({ session: async () => ({ modifiedCount: 1 }) });
         Shipment.create = async () => [{}];
         Shipment.find = async () => [{ key: 'SHIP-60', status: 'Staging', manifest: [], shipFrom: '507f1f77bcf86cd799439011', shipTo: '507f1f77bcf86cd799439012' }];
-        Shipment.updateMany = () => ({ session: async () => ({ n: 1, nModified: 1 }) });
+        Shipment.updateMany = () => ({ session: async () => ({ matchedCount: 1, modifiedCount: 1 }) });
         Location.findById = async () => ({ locationName: 'QA Yard' });
         Counter.findOneAndUpdate = () => ({ session: async () => ({ next: 60 }) });
         Event.create = async () => [{ key: 'SHIP-60' }];
@@ -989,7 +989,7 @@ describe('Route Correctness, Async Loads & Attachment Lifecycle (Mocked DB)', ()
             assert.strictEqual(committed, true);
             assert.strictEqual(clearedCount, 2);
 
-            Shipment.updateMany = () => ({ session: async () => ({ n: 0, nModified: 0 }) });
+            Shipment.updateMany = () => ({ session: async () => ({ matchedCount: 0, modifiedCount: 0 }) });
             const notFoundRes = await request(app)
                 .patch('/shipments')
                 .set('Authorization', `Bearer ${token}`)
@@ -1024,7 +1024,7 @@ describe('Route Correctness, Async Loads & Attachment Lifecycle (Mocked DB)', ()
             endSession: () => {}
         });
         Asset.find = async () => [];
-        Asset.updateMany = () => ({ session: async () => ({ nModified: 1 }) });
+        Asset.updateMany = () => ({ session: async () => ({ modifiedCount: 1 }) });
         Counter.findOneAndUpdate = () => ({ session: async () => ({ next: 70 }) });
         Event.create = async () => [{ key: 'SHIP-70' }];
 
@@ -1264,7 +1264,7 @@ describe('Cloudinary Storage Integration (Mocked SDK)', () => {
         Shipment.findOne = async () => ({ _id: 'mock-id' });
         Shipment.updateOne = async (_filter, update) => {
             savedMetadata = update.$push.attachments.$each[0];
-            return { n: 1, nModified: 1 };
+            return { matchedCount: 1, modifiedCount: 1 };
         };
 
         const okRes = await request(app)

@@ -34,11 +34,8 @@ async function bootstrap() {
         throw new Error(`Invalid BOOTSTRAP_PASSWORD: ${passwordError}`);
     }
 
+    mongoose.set('strictQuery', true);
     await mongoose.connect(dbUrl, {
-        useNewUrlParser: true,
-        useUnifiedTopology: true,
-        useCreateIndex: true,
-        useFindAndModify: false,
         serverSelectionTimeoutMS: 10000
     });
 
@@ -49,7 +46,7 @@ async function bootstrap() {
             { $setOnInsert: { name: 'events', next: 1 } },
             { upsert: true }
         );
-        const counterCreated = Boolean(counterResult.upserted && counterResult.upserted.length > 0);
+        const counterCreated = Boolean(counterResult.upsertedCount > 0 || counterResult.upsertedId);
         console.log(
             counterCreated
                 ? 'Events counter initialized (next=1).'

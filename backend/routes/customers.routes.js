@@ -31,17 +31,22 @@ router.get('/search', requireAuth, async (req, res) => {
                     internal_code: 'invalid_search_query'
                 });
             }
-            const searchTerm = decoded.replace('-', '');
-            customers = await Customer.fuzzySearch(searchTerm).select({
+            const searchTerm = decoded.trim();
+            const escapedTerm = searchTerm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            const searchRegex = new RegExp(escapedTerm, 'i');
+            customers = await Customer.find({
+                $or: [
+                    { companyName: searchRegex },
+                    { firstName: searchRegex },
+                    { lastName: searchRegex }
+                ]
+            }).select({
                 _id: 0,
                 __v: 0
             }).cache({ ttl: cacheTime });
 
             if (customers.length > 0) {
-                if (customers[0].confidenceScore > 10) {
-                    const closeMatches = customers.filter((customer) => customer.confidenceScore > 10);
-                    return res.status(200).json(closeMatches);
-                }
+                return res.status(200).json(customers);
             } else {
                 return res.status(404).json({
                     message: 'No customers found in database',

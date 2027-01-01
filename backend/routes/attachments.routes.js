@@ -189,7 +189,7 @@ router.post('/shipment/:key', requireAuth, handleUpload, async (req, res) => {
             { $push: { attachments: { $each: metadataDocs } } }
         );
 
-        if (!updateResult.nModified) {
+        if (!updateResult.modifiedCount) {
             // Roll back uploaded objects to prevent orphaned files
             await Promise.allSettled(
                 uploadedObjects.map((obj) => storageService.deleteFile(obj))

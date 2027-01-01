@@ -127,14 +127,14 @@ router.patch('/:employeeId', requireAuth, async (req, res) => {
             { $set: updates }
         );
 
-        if (!employee.n) {
+        if (!employee.matchedCount) {
             return res.status(404).json({
                 message: 'Employee not found',
                 internalCode: 'employee_not_found'
             });
         }
 
-        if (!employee.nModified) {
+        if (!employee.modifiedCount) {
             return res.status(200).json({
                 message: 'No changes were applied to employee information'
             });

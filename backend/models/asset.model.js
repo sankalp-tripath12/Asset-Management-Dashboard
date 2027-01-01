@@ -1,6 +1,5 @@
 const mongoose = require('mongoose');
 const Schema = mongoose.Schema;
-const mongoose_fuzzy_searching = require('mongoose-fuzzy-searching');
 
 const Asset = new Schema({
     serial: { type: String, required: true, unique: true },
@@ -23,17 +22,6 @@ const Asset = new Schema({
     missingItems: { type: mongoose.Schema.Types.Array, required: false, unique: false },
     assembled: { type: mongoose.Schema.Types.Boolean, required: false, unique: false },
 });
-
-Asset.plugin(mongoose_fuzzy_searching, {
-    fields: [
-        {
-            name: 'serial',
-            escapeSpecialCharacters: true
-        }
-    ]
-})
-
-
 
 Asset.index({ deployedLocation: 1 });
 Asset.index({ parentId: 1 });

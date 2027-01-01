@@ -2,7 +2,6 @@ const mongoose = require('mongoose');
 const Schema = mongoose.Schema;
 const manifest = require('./manifest.model')
 const attachment = require('./attachment.model');
-const mongoose_fuzzy_searching = require('mongoose-fuzzy-searching');
 const { getValue, setValue } = require("mongoose/lib/utils");
 
 const shipmentType = [
@@ -34,15 +33,6 @@ const Shipment = new Schema({
     shipToOverride: { type: mongoose.Schema.Types.Mixed, required: false, unique: false },
     attachments: { type: [attachment], required: false, unique: false }
 });
-
-Shipment.plugin(mongoose_fuzzy_searching, {
-    fields: [
-        {
-            name: 'key',
-            escapeSpecialCharacters: true
-        }
-    ]
-})
 
 Shipment.static({
     getFullShipment(query) {

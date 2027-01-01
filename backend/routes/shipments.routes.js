@@ -8,7 +8,6 @@ const Counter = require('../models/counter.model');
 const Assets = require('../models/asset.model');
 const Event = require("../models/event.model");
 
-const { nGrams } = require('mongoose-fuzzy-searching/helpers');
 const dateFunctions = require("date-fns");
 
 const { cacheTime } = require('../cache');
@@ -84,14 +83,12 @@ router.get("/", requireAuth, async (req, res) => {
                 }, {});
 
             if (req.query.search) {
-                const searchTerm = req.query.search.replace("-", "");
+                const escapedTerm = String(req.query.search).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
                 //match search and regular filters
                 const search = {
                     $match: {
-                        $text: {
-                            $search: nGrams(searchTerm, null, false).join(' ')
-                        },
+                        key: { $regex: escapedTerm, $options: 'i' },
                         ...filters
                     }
                 }
@@ -99,7 +96,7 @@ router.get("/", requireAuth, async (req, res) => {
                 //add confidence score to determine best matches
                 const confidenceScore = {
                     $addFields: {
-                        confidenceScore: { $meta: "textScore" }
+                        confidenceScore: 100
                     }
                 }
 
@@ -631,7 +628,7 @@ router.post('/', requireAuth, async (req, res, err) => {
                     ).session(session);
 
                     /* Generate event document for the assembly showing the removal of its children */
-                    const number = await Counter.findOneAndUpdate({ name: "events" }, { $inc: { next: 1 } }, { useFindAndModify: false }).session(session);
+                    const number = await Counter.findOneAndUpdate({ name: "events" }, { $inc: { next: 1 } }).session(session);
 
                     await Event.create([{
                         eventType: 'Assembly Modification',
@@ -650,7 +647,7 @@ router.post('/', requireAuth, async (req, res, err) => {
             }
 
             /* Generate event document for the asset update and shipment */
-            const count = await Counter.findOneAndUpdate({ name: "events" }, { $inc: { next: 1 } }, { useFindAndModify: false }).session(session);
+            const count = await Counter.findOneAndUpdate({ name: "events" }, { $inc: { next: 1 } }).session(session);
             const newKey = `SHIP-${count.next}`; //shipment doc and event doc are in separate collections so they can have the same key
 
             await Event.create([{
@@ -672,8 +669,8 @@ router.post('/', requireAuth, async (req, res, err) => {
                 specialInstructions: req.body.specialInstructions,
                 contractId: req.body.contractId || null,
                 manifest: req.body.manifest,
-                shipFrom: mongoose.Types.ObjectId(req.body.shipFrom),
-                shipTo: mongoose.Types.ObjectId(req.body.shipTo),
+                shipFrom: new mongoose.Types.ObjectId(req.body.shipFrom),
+                shipTo: new mongoose.Types.ObjectId(req.body.shipTo),
                 key: newKey
             };
             if (req.body.shipFromOverride) shipment.shipFromOverride = req.body.shipFromOverride;
@@ -744,7 +741,7 @@ router.patch('/', requireAuth, async (req, res) => {
             const foundShipments = await Shipment.find({ key: { $in: shipments } });
             const updatedShipments = await Shipment.updateMany({ key: { $in: shipments } }, updateObject).session(session);
 
-            if (!updatedShipments.n) {
+            if (!updatedShipments.matchedCount) {
                 /* Document(s) with key not found */
                 responseStatus = 404;
                 responseBody = { message: "Shipment not found", internal_code: "shipment_not_found" };
@@ -800,7 +797,7 @@ router.patch('/', requireAuth, async (req, res) => {
 
                     /* Perform actual updates on all the assets in the shipment */
                     const updatedAssets = await Assets.updateMany({ serial: { $in: serials } }, assetUpdateObject).session(session);
-                    if (updatedAssets.nModified) updateDescriptions.push(`Updated ${updatedAssets.nModified} asset(s) ${Object.keys(updateObject).join(", ")}.`)
+                    if (updatedAssets.modifiedCount) updateDescriptions.push(`Updated ${updatedAssets.modifiedCount} asset(s) ${Object.keys(updateObject).join(", ")}.`)
 
                     /* Perform updates on child assets */
                     const parentAssemblies = await Assets.find({ serial: { $in: serials }, assetType: "Assembly" });
@@ -809,13 +806,13 @@ router.patch('/', requireAuth, async (req, res) => {
                         const findChildren = await Assets.find({ parentId: { $in: parentSerials } }).select({ serial: 1 });
                         if (findChildren.length) {
                             const updateChildren = await Assets.updateMany({ parentId: { $in: parentSerials } }, assetUpdateObject).session(session);
-                            if (updateChildren.nModified) updateDescriptions.push(`${updateChildren.nModified} asset(s) were children of assemblies in the shipment and were updated accordingly.`);
+                            if (updateChildren.modifiedCount) updateDescriptions.push(`${updateChildren.modifiedCount} asset(s) were children of assemblies in the shipment and were updated accordingly.`);
                             serials.push(...findChildren.map(child => child.serial));
                         }
                     }
 
                     /* Generate event document for the asset update */
-                    const count = await Counter.findOneAndUpdate({ name: "events" }, { $inc: { next: 1 } }, { useFindAndModify: false }).session(session);
+                    const count = await Counter.findOneAndUpdate({ name: "events" }, { $inc: { next: 1 } }).session(session);
 
                     await Event.create([{
                         eventType: "Change of Location",
@@ -866,8 +863,8 @@ router.put('/load', requireAuth, requireSampleLoadAllowed, async (req, res) => {
     try {
         const newShipments = sampleShipment.map(item => ({
             ...item,
-            shipFrom: item["shipFrom"] ? mongoose.Types.ObjectId(item["shipFrom"]) : null,
-            shipTo: item["shipTo"] ? mongoose.Types.ObjectId(item["shipTo"]) : null
+            shipFrom: item["shipFrom"] ? new mongoose.Types.ObjectId(item["shipFrom"]) : null,
+            shipTo: item["shipTo"] ? new mongoose.Types.ObjectId(item["shipTo"]) : null
         }));
 
         await Shipment.create(newShipments);

@@ -241,11 +241,8 @@ let isShuttingDown = false;
 
 async function startServer() {
     try {
+        mongoose.set('strictQuery', true);
         await mongoose.connect(process.env.DB_URL, {
-            useNewUrlParser: true,
-            useUnifiedTopology: true,
-            useCreateIndex: true,
-            useFindAndModify: false,
             serverSelectionTimeoutMS: 10000,
             socketTimeoutMS: 45000
         });

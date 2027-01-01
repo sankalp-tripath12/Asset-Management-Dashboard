@@ -1,6 +1,5 @@
 const mongoose = require('mongoose');
 const Schema = mongoose.Schema;
-const mongoose_fuzzy_searching = require('mongoose-fuzzy-searching');
 
 const eventTypes = [
     'Creation',
@@ -26,15 +25,6 @@ const Event = new Schema({
     eventData: { type: mongoose.Schema.Types.Mixed, required: true, unique: false },
     confidenceScore: { type: mongoose.Schema.Types.Number, required: false, unique: false }
 });
-
-Event.plugin(mongoose_fuzzy_searching, {
-    fields: [
-        {
-            name: 'key',
-            escapeSpecialCharacters: true
-        }
-    ]
-})
 
 Event.index({ eventTime: -1 });
 Event.index({ productIds: 1 });

@@ -1,7 +1,6 @@
 const express = require("express");
 const router = express.Router();
 const mongoose = require("mongoose");
-const { nGrams } = require('mongoose-fuzzy-searching/helpers');
 const connection = mongoose.connection;
 const Asset = require("../models/asset.model");
 const Counter = require("../models/counter.model");
@@ -197,21 +196,19 @@ router.get("/", requireAuth, async (req, res, err) => {
 
 
       if (req.query.search) {
-        const searchTerm = req.query.search.replace("-", "");
+        const escapedTerm = String(req.query.search).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
         //match search and regular filters
         const search = {
           $match: {
-            $text: {
-              $search: nGrams(searchTerm, null, false).join(' ')
-            },
+            serial: { $regex: escapedTerm, $options: 'i' },
             ...filters
           }
         }
 
         const confidenceScore = {
           $addFields: {
-            confidenceScore: { $meta: "textScore" }
+            confidenceScore: 100
           }
         }
 
@@ -498,7 +495,7 @@ router.post('/', requireAuth, async (req, res, err) => {
               retired: false
             };
             if (initialLocation && initialLocation._id && isValidObjectId(String(initialLocation._id))) {
-              assetToCreate["deployedLocation"] = mongoose.Types.ObjectId(initialLocation._id);
+              assetToCreate["deployedLocation"] = new mongoose.Types.ObjectId(initialLocation._id);
             }
             await Asset.create([assetToCreate], { session: session })
 
@@ -507,7 +504,7 @@ router.post('/', requireAuth, async (req, res, err) => {
         }
 
         //create event document
-        const count = await Counter.findOneAndUpdate({ name: "events" }, { $inc: { next: 1 } }, { useFindAndModify: false }).session(session);
+        const count = await Counter.findOneAndUpdate({ name: "events" }, { $inc: { next: 1 } }).session(session);
 
         await Event.create([{
           eventType: "Creation",
@@ -561,7 +558,7 @@ router.post('/', requireAuth, async (req, res, err) => {
             createdSerials.push(newSerial)
           }
         }
-        const count = await Counter.findOneAndUpdate({ name: "events" }, { $inc: { next: 1 } }, { useFindAndModify: false }).session(session);
+        const count = await Counter.findOneAndUpdate({ name: "events" }, { $inc: { next: 1 } }).session(session);
         await Event.create([{
           eventType: "Creation",
           eventTime: Date.now(),
@@ -702,7 +699,7 @@ router.patch("/", requireAuth, async (req, res) => {
               }
             ).session(session);
 
-            const count = await Counter.findOneAndUpdate({ name: "events" }, { $inc: { next: 1 } }, { useFindAndModify: false }).session(session);
+            const count = await Counter.findOneAndUpdate({ name: "events" }, { $inc: { next: 1 } }).session(session);
             const removal = await Event.create([
               {
                 eventType: "Removal of Child Asset",
@@ -745,7 +742,7 @@ router.patch("/", requireAuth, async (req, res) => {
 
       //get event type and key beginning -- function declared at bottom of this file
       const eventInfo = getEventType(fieldName);
-      const counter = await Counter.findOneAndUpdate({ name: "events" }, { $inc: { next: 1 } }, { useFindAndModify: false }).session(session); //get counter and increment for event key
+      const counter = await Counter.findOneAndUpdate({ name: "events" }, { $inc: { next: 1 } }).session(session); //get counter and increment for event key
 
       //make up array of all serials affected
       let allAffectedAssets = [];
@@ -928,7 +925,7 @@ router.post('/assembly', requireAuth, async (req, res, err) => {
         i++;
       }
 
-      const count = await Counter.findOneAndUpdate({ name: "events" }, { $inc: { next: 1 } }, { useFindAndModify: false }).session(session);
+      const count = await Counter.findOneAndUpdate({ name: "events" }, { $inc: { next: 1 } }).session(session);
 
       await Event.create([{
         eventType: "Assembly Creation",
@@ -1039,7 +1036,7 @@ router.patch('/assembly', requireAuth, async (req, res) => {
       }
 
       const eventType = getEventType("assemblyMod");
-      const count = await Counter.findOneAndUpdate({ name: "events" }, { $inc: { next: 1 } }, { useFindAndModify: false }).session(session);
+      const count = await Counter.findOneAndUpdate({ name: "events" }, { $inc: { next: 1 } }).session(session);
 
       const uniqueParents = Array.from(new Set(parentSers).values()) || [];
 
@@ -1058,7 +1055,7 @@ router.patch('/assembly', requireAuth, async (req, res) => {
 
       if (missingChildren && missingChildren.length) {
         const missingEventType = getEventType("assemblyRem");
-        const missingEventCounter = await Counter.findOneAndUpdate({ name: "events" }, { $inc: { next: 1 } }, { useFindAndModify: false }).session(session);
+        const missingEventCounter = await Counter.findOneAndUpdate({ name: "events" }, { $inc: { next: 1 } }).session(session);
         await Event.create([
           {
             eventType: missingEventType[0],

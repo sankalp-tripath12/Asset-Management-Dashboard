@@ -1,7 +1,6 @@
 const express = require('express');
 const router = express.Router();
 const mongoose = require('mongoose');
-const { nGrams } = require('mongoose-fuzzy-searching/helpers');
 const Event = require('../models/event.model');
 const Shipment = require('../models/shipment.model');
 const sampleEvents = require('../sample_data/sampleEvents.data');
@@ -61,18 +60,16 @@ router.get('/', requireAuth, async (req, res) => {
             : null;
 
         if (searchQuery) {
-            const searchTerm = searchQuery.replace('-', '');
+            const escapedTerm = searchQuery.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
             aggregateArray.push({
                 $match: {
-                    $text: {
-                        $search: nGrams(searchTerm, null, false).join(' ')
-                    },
+                    key: { $regex: escapedTerm, $options: 'i' },
                     ...filters
                 }
             });
             aggregateArray.push({
                 $addFields: {
-                    confidenceScore: { $meta: 'textScore' }
+                    confidenceScore: 100
                 }
             });
         } else {
