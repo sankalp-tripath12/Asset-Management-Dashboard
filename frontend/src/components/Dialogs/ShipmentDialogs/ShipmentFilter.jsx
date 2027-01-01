@@ -56,7 +56,7 @@ const ShipmentFilter = ({ open, setOpen, setActiveFilters, disableStatusFilter }
 
     /* Get available shipment locations */
     useEffect(() => {
-        fetch(`${process.env.REACT_APP_API_URL}/locations`)
+        fetch(`${import.meta.env.VITE_API_URL}/locations`)
             .then(res => res.json())
             .then(json => {
                 setState(s => ({ ...s, allShippingOptions: json }));

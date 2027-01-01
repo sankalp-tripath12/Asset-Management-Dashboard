@@ -35,7 +35,7 @@ const Manifest = ({ data, onRedirect }) => {
     const [items, setItems] = useState([]);
 
     useEffect(() => {
-        fetch(`${process.env.REACT_APP_API_URL}/assets?parentId=${data["serial"]}`)
+        fetch(`${import.meta.env.VITE_API_URL}/assets?parentId=${data["serial"]}`)
             .then(response => {
                 if (response.status < 300) {
                     return response.json();

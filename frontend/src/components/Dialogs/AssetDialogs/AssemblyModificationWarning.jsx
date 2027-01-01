@@ -80,7 +80,7 @@ const AssemblyModificationWarning = ({ open, setOpen, assembly, onError }) => {
                 {/* Mark assembly as disassembled in the database prior to redirecting to the assembly modification tool */}
                 <Button
                     onClick={() => {
-                        fetch(`${process.env.REACT_APP_API_URL}/assets`, {
+                        fetch(`${import.meta.env.VITE_API_URL}/assets`, {
                             method: "PATCH",
                             mode: 'cors',
                             headers: {

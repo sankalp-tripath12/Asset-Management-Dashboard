@@ -52,7 +52,7 @@ const QuickAssetView = (props) => {
     }
 
     useEffect(() => {
-        fetch(`${process.env.REACT_APP_API_URL}/assets/${identifier}`)
+        fetch(`${import.meta.env.VITE_API_URL}/assets/${identifier}`)
             .then(response => {
                 if (response.status < 300) {
                     return response.json();

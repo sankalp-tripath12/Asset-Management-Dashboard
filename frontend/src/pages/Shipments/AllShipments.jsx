@@ -98,7 +98,7 @@ const AllShipments = (props) => {
 
     //     Promise.all(
     //         selected.map(key =>
-    //             fetch(`${process.env.REACT_APP_API_URL}/shipments`)
+    //             fetch(`${import.meta.env.VITE_API_URL}/shipments`)
     //                 .then(resp => {
     //                     if (resp.status < 300) {
     //                         return resp.json()
@@ -145,7 +145,7 @@ const AllShipments = (props) => {
     useEffect(() => {
         //generate the fetch url based on active filters and their keys
         const generateURL = (filters) => {
-            let url = `${process.env.REACT_APP_API_URL}/shipments`;
+            let url = `${import.meta.env.VITE_API_URL}/shipments`;
             const keys = Object.keys(filters);
             keys.forEach((key, idx) => {
                 if (idx === 0) url = `${url}?`

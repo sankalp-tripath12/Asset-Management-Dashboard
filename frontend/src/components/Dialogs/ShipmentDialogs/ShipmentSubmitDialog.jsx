@@ -29,7 +29,7 @@ const ShipmentSubmitDialog = ({ open, onSuccess, onFailure, submission, handleCa
 
     useEffect(() => {
         if (submission.shipFrom) {
-            fetch(`${process.env.REACT_APP_API_URL}/locations/${encodeURI(submission.shipFrom["key"])}`)
+            fetch(`${import.meta.env.VITE_API_URL}/locations/${encodeURI(submission.shipFrom["key"])}`)
                 .then(res => res.status === 200 ? res.json() : null)
                 .then(json => {
                     if (json) {
@@ -39,7 +39,7 @@ const ShipmentSubmitDialog = ({ open, onSuccess, onFailure, submission, handleCa
         }
 
         if (submission.shipTo) {
-            fetch(`${process.env.REACT_APP_API_URL}/locations/${encodeURI(submission.shipTo["key"])}`)
+            fetch(`${import.meta.env.VITE_API_URL}/locations/${encodeURI(submission.shipTo["key"])}`)
                 .then(res => res.status === 200 ? res.json() : null)
                 .then(json => {
                     if (json) {
@@ -64,7 +64,7 @@ const ShipmentSubmitDialog = ({ open, onSuccess, onFailure, submission, handleCa
             if (Object.keys(shipToOverrides).length) submit["shipToOverride"] = shipToOverrides;
 
             /* POST new shipment */
-            fetch(`${process.env.REACT_APP_API_URL}/shipments`, {
+            fetch(`${import.meta.env.VITE_API_URL}/shipments`, {
                 method: 'POST',
                 mode: 'cors',
                 headers: {

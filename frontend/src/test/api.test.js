@@ -1,21 +1,22 @@
+import { vi } from 'vitest';
 import { apiFetch, apiUrl, getApiBaseUrl, getAuthHeaders, getAuthToken } from '../utils/api';
 
 describe('API configuration and auth helper', () => {
-    const originalUrl = process.env.REACT_APP_API_URL;
+    const originalUrl = import.meta.env.VITE_API_URL;
     const originalFetch = window.fetch;
 
     beforeEach(() => {
         window.localStorage.clear();
-        process.env.REACT_APP_API_URL = 'https://api.example.com/';
+        import.meta.env.VITE_API_URL = 'https://api.example.com/';
     });
 
     afterEach(() => {
-        process.env.REACT_APP_API_URL = originalUrl;
+        import.meta.env.VITE_API_URL = originalUrl;
         window.fetch = originalFetch;
         window.localStorage.clear();
     });
 
-    test('normalizes trailing slash from REACT_APP_API_URL', () => {
+    test('normalizes trailing slash from VITE_API_URL', () => {
         expect(getApiBaseUrl()).toBe('https://api.example.com');
         expect(apiUrl('/assets')).toBe('https://api.example.com/assets');
         expect(apiUrl('shipments')).toBe('https://api.example.com/shipments');
@@ -36,7 +37,7 @@ describe('API configuration and auth helper', () => {
     test('apiFetch attaches Bearer token to API calls and omits it on /auth/login', async () => {
         window.localStorage.setItem('user', JSON.stringify({ token: 'jwt-123' }));
         const calls = [];
-        window.fetch = jest.fn(async (url, init) => {
+        window.fetch = vi.fn(async (url, init) => {
             calls.push({ url, auth: init && init.headers ? init.headers.get('Authorization') : null });
             return { ok: true, status: 200 };
         });

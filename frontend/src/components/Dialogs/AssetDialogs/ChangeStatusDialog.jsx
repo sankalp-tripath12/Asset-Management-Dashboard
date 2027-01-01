@@ -40,7 +40,7 @@ const ChangeStatusDialog = ({ open, setOpen, selected, onSuccess, override }) =>
     const sendData = async (data) => {
 
         //uses PATCH endpoint and sends the arguments in the body of the HTTP request
-        const result = await fetch(`${process.env.REACT_APP_API_URL}/shipments`, {
+        const result = await fetch(`${import.meta.env.VITE_API_URL}/shipments`, {
             method: "PATCH",
             mode: 'cors',
             headers: {

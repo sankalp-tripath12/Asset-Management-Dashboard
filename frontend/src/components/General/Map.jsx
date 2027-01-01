@@ -19,7 +19,7 @@ import arrow from "leaflet-arrowheads"; //add arrowheads to line
 
 //Helper Tools
 import { findCoordinateAverage } from '../../utils/mapping.utils';
-const helpers = require('@turf/helpers').lineString; //needed to actually draw the curve with GeoJSON
+import { lineString as helpers } from '@turf/helpers'; //needed to actually draw the curve with GeoJSON
 
 /* Styles */
 const useStyles = makeStyles((theme) => ({

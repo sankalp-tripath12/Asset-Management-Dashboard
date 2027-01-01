@@ -1,6 +1,6 @@
 import { Attachment } from "../types";
 import { apiFetch, apiUrl } from "./api";
-const JSZip = require('jszip');
+import JSZip from 'jszip';
 
 /**
  * Downloads an array of Attachment objects as a zip file

@@ -58,7 +58,7 @@ const AccountDetails = () => {
     const user = local.firstName + " " + local.lastName;
 
     const encodedID = local && local.uniqueId ? base64url(JSON.stringify(local.uniqueId)) : "me";
-    const url = `${(process.env.REACT_APP_API_URL || '').replace(/\/+$/, '')}/auth/${encodedID}`;
+    const url = `${(import.meta.env.VITE_API_URL || '').replace(/\/+$/, '')}/auth/${encodedID}`;
 
     const [employee, setEmployee] = useState(null);
     const [state, setState] = useState({
@@ -150,7 +150,7 @@ const AccountDetails = () => {
         }
 
         try {
-            fetch(`${(process.env.REACT_APP_API_URL || '').replace(/\/+$/, '')}/employees/${employee.employeeId}`, {
+            fetch(`${(import.meta.env.VITE_API_URL || '').replace(/\/+$/, '')}/employees/${employee.employeeId}`, {
                 method: 'PATCH',
                 mode: 'cors',
                 headers: {

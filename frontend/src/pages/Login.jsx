@@ -115,7 +115,7 @@ const LoginPage = (props) => {
         }
         body.password = state.password;
 
-        fetch(`${(process.env.REACT_APP_API_URL || '').replace(/\/+$/, '')}/auth/login`, {
+        fetch(`${(import.meta.env.VITE_API_URL || '').replace(/\/+$/, '')}/auth/login`, {
             method: "POST",
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(body)

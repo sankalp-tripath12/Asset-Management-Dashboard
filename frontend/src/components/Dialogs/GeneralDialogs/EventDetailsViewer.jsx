@@ -58,7 +58,7 @@ const EventDetailsViewer = ({ event, open, onClose, onRedirect }) => {
     useEffect(() => {
         try {
             if (event.initiatingUser) {
-                fetch(`${process.env.REACT_APP_API_URL}/employees/${event.initiatingUser}`)
+                fetch(`${import.meta.env.VITE_API_URL}/employees/${event.initiatingUser}`)
                     .then(res => res.json())
                     .then(json => setUsername(json));
             }

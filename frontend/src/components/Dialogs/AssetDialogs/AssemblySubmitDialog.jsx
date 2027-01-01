@@ -41,7 +41,7 @@ const AssemblySubmitDialog = ({ open, onSuccess, onFailure, isComplete, submissi
 
     /* Debounced serial checker to avoid spamming the server */
     const debounced = useRef(debounce((ser) => {
-        fetch(`${process.env.REACT_APP_API_URL}/assets/${ser}`)
+        fetch(`${import.meta.env.VITE_API_URL}/assets/${ser}`)
             .then(response => {
                 if (ser.length === 0) {
                     setLoading(false);
@@ -138,7 +138,7 @@ const AssemblySubmitDialog = ({ open, onSuccess, onFailure, isComplete, submissi
             };
 
 
-            fetch(`${process.env.REACT_APP_API_URL}/assets/assembly`, {
+            fetch(`${import.meta.env.VITE_API_URL}/assets/assembly`, {
                 method: submission.reassembling ? 'PATCH' : 'POST',
                 mode: 'cors',
                 headers: {

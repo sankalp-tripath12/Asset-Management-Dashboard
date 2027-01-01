@@ -130,7 +130,7 @@ const ShipmentCreator = () => {
         limit: 5
     });
     const [activeFilters, setActiveFilters] = useState({});
-    const originalURL = `${process.env.REACT_APP_API_URL}/assets`;
+    const originalURL = `${import.meta.env.VITE_API_URL}/assets`;
     const [url, setURL] = useState(originalURL);
 
 

@@ -40,7 +40,7 @@ const AssignmentTypeDialog = ({ open, setOpen, selected, onSuccess, override }) 
     const sendData = async (data) => {
 
         //uses PATCH endpoint and sends the arguments in the body of the HTTP request
-        const result = await fetch(`${process.env.REACT_APP_API_URL}/assets`, {
+        const result = await fetch(`${import.meta.env.VITE_API_URL}/assets`, {
             method: "PATCH",
             mode: 'cors',
             headers: {

@@ -115,7 +115,7 @@ const AllAssets = () => {
         /*
         Promise.all(
             selected.map(serial =>
-                fetch(`${process.env.REACT_APP_API_URL}/assets/${serial}?project=parentId`)
+                fetch(`${import.meta.env.VITE_API_URL}/assets/${serial}?project=parentId`)
                     .then(resp => {
                         if (resp.status < 300) {
                             return resp.json()
@@ -183,7 +183,7 @@ const AllAssets = () => {
     useEffect(() => {
         //generate the fetch url based on active filters and their keys
         const generateURL = (filters) => {
-            let url = `${process.env.REACT_APP_API_URL}/assets`;
+            let url = `${import.meta.env.VITE_API_URL}/assets`;
             const keys = Object.keys(filters);
             keys.forEach((key, idx) => {
                 if (idx === 0) {

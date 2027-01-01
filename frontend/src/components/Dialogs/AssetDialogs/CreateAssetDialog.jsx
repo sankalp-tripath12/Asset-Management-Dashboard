@@ -92,12 +92,12 @@ const CreateAssetDialog = ({ open, setOpen, onSuccess, onSemiSuccess }) => {
 
     useEffect(() => {
         /* Fetch possible asset types */
-        fetch(`${process.env.REACT_APP_API_URL}/assets/schemas`)
+        fetch(`${import.meta.env.VITE_API_URL}/assets/schemas`)
             .then(res => res.json())
             .then(json => setOptions(json));
 
         /* Fetch possible locations */
-        fetch(`${process.env.REACT_APP_API_URL}/locations`)
+        fetch(`${import.meta.env.VITE_API_URL}/locations`)
             .then(res => res.status < 300 ? res.json() : null)
             .then(json => {
                 if (json) setLocationOptions(json);
@@ -228,7 +228,7 @@ const CreateAssetDialog = ({ open, setOpen, onSuccess, onSemiSuccess }) => {
 
     const sendData = async (data) => {
         //uses POST endpoint and sends the arguments in the body of the HTTP request
-        const result = await fetch(`${process.env.REACT_APP_API_URL}/assets`, {
+        const result = await fetch(`${import.meta.env.VITE_API_URL}/assets`, {
             method: "POST",
             mode: 'cors',
             headers: {

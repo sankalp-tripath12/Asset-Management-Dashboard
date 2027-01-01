@@ -1,8 +1,8 @@
 {
   "installCommand": "npm install --legacy-peer-deps",
-  "buildCommand": "NODE_OPTIONS=--openssl-legacy-provider CI=false npm run build",
-  "outputDirectory": "build",
-  "framework": "create-react-app",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "framework": "vite",
   "rewrites": [
     {
       "source": "/(.*)",

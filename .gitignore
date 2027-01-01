@@ -21,6 +21,7 @@ backend/node_modules/
 
 # Build and test outputs
 frontend/build/
+frontend/dist/
 coverage/
 *.log
 

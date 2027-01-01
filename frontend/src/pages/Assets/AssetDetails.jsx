@@ -109,7 +109,7 @@ const AssetDetails = (props) => {
 
     /* Fetch asset information and first events page */
     useEffect(() => {
-        fetch(`${process.env.REACT_APP_API_URL}/assets/${serial}`)
+        fetch(`${import.meta.env.VITE_API_URL}/assets/${serial}`)
             .then(response => {
                 if (response.status < 300) {
                     return response.json();
@@ -142,7 +142,7 @@ const AssetDetails = (props) => {
                 setAlertOpen(true);
             });
 
-        fetch(`${process.env.REACT_APP_API_URL}/events/${serial}?limit=5&skip=${page}`)
+        fetch(`${import.meta.env.VITE_API_URL}/events/${serial}?limit=5&skip=${page}`)
             .then(response => {
                 if (response.status < 300) {
                     return response.json();

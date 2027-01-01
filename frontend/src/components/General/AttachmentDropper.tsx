@@ -15,7 +15,7 @@ import { IconButton, Typography } from "@material-ui/core";
 //Utils
 import { formatBytes } from "../../utils/math.utils";
 
-const uuid = require("react-uuid");
+import uuid from "react-uuid";
 
 const useStyles = makeStyles((theme) => ({
     dropzone: {

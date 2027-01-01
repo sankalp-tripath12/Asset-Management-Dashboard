@@ -62,7 +62,7 @@ const CreateNewAssemblyDialog = ({ creatorOpen, handleCreate, handleCancel }) =>
 
     useEffect(() => {
         if (creatorOpen) {
-            fetch(`${process.env.REACT_APP_API_URL}/assets/assembly/schema?all=true&assembly=true`)
+            fetch(`${import.meta.env.VITE_API_URL}/assets/assembly/schema?all=true&assembly=true`)
             .then(response => response.json())
             .then(json => setState(s => ({
                 ...s,

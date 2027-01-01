@@ -118,7 +118,7 @@ const ShipmentDetails = () => {
 
     /* Fetch shipment information */
     useEffect(() => {
-        fetch(`${process.env.REACT_APP_API_URL}/shipments/${key}`)
+        fetch(`${import.meta.env.VITE_API_URL}/shipments/${key}`)
             .then((response) => {
                 if (response.status < 300) {
                     return response.json();
@@ -150,7 +150,7 @@ const ShipmentDetails = () => {
                 }
             });
 
-        fetch(`${process.env.REACT_APP_API_URL}/attachments/shipment/${key}`)
+        fetch(`${import.meta.env.VITE_API_URL}/attachments/shipment/${key}`)
             .then((res) => (res.ok ? res.json() : { attachments: [] }))
             .then((json) => {
                 setAttach((json && Array.isArray(json["attachments"]) ? json["attachments"] : []) as Attachment[]);
@@ -160,7 +160,7 @@ const ShipmentDetails = () => {
     }, [key]);
 
     const fetchNewAttachments = () => {
-        fetch(`${process.env.REACT_APP_API_URL}/attachments/shipment/${key}`)
+        fetch(`${import.meta.env.VITE_API_URL}/attachments/shipment/${key}`)
             .then((res) => (res.ok ? res.json() : { attachments: [] }))
             .then((json) => setAttach((json && Array.isArray(json["attachments"]) ? json["attachments"] : []) as Attachment[]))
             .catch(() => {});
@@ -181,7 +181,7 @@ const ShipmentDetails = () => {
         formData.append("name", user.firstName + " " + user.lastName);
 
         /* Upload files and display appropriate success/failure alert */
-        fetch(`${process.env.REACT_APP_API_URL}/attachments/shipment/${key}`, {
+        fetch(`${import.meta.env.VITE_API_URL}/attachments/shipment/${key}`, {
             method: "POST",
             body: formData,
         }).then((res) => {
@@ -410,7 +410,7 @@ const ShipmentDetails = () => {
                                             onViewClick={(item) => setViewFile(item)}
                                             onAddClick={() => setAddAttachment(true)}
                                             onDeleteClick={(item) =>
-                                                fetch(`${process.env.REACT_APP_API_URL}/attachments/${item.uuid}`, {
+                                                fetch(`${import.meta.env.VITE_API_URL}/attachments/${item.uuid}`, {
                                                     method: "DELETE",
                                                 })
                                             }

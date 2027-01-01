@@ -127,7 +127,7 @@ const AssemblyManager = () => {
         limit: 5
     });
     const [activeFilters, setActiveFilters] = useState({});
-    const [url, setURL] = useState(`${process.env.REACT_APP_API_URL}/assets?assetType=Asset`);
+    const [url, setURL] = useState(`${import.meta.env.VITE_API_URL}/assets?assetType=Asset`);
 
     /* Initial setup if existing assembly is being modified */
     useEffect(() => {
@@ -136,10 +136,10 @@ const AssemblyManager = () => {
                 getSchema(history.location.state.assemblyType, true).then(response => {
                     setSchema(response);
                     toggleAssembly(true);
-                    setURL(`${process.env.REACT_APP_API_URL}/assets?assetType=Asset&inAssembly=${response.name}`);
+                    setURL(`${import.meta.env.VITE_API_URL}/assets?assetType=Asset&inAssembly=${response.name}`);
                 });
 
-                fetch(`${process.env.REACT_APP_API_URL}/assets?parentId=${history.location.state.serial}`)
+                fetch(`${import.meta.env.VITE_API_URL}/assets?parentId=${history.location.state.serial}`)
                     .then(res => res.json())
                     .then(json => {
                         const existingItems = json.data.map(item => ({ serial: item.serial, name: item.assetName }));
@@ -153,14 +153,14 @@ const AssemblyManager = () => {
     useEffect(() => {
         if (schema && !history.location.state) {
             const assemblyType = encodeURI(schema.name);
-            setURL(`${process.env.REACT_APP_API_URL}/assets?assetType=Asset&inAssembly=${assemblyType}`);
+            setURL(`${import.meta.env.VITE_API_URL}/assets?assetType=Asset&inAssembly=${assemblyType}`);
         }
     }, [schema, history.location.state]);
 
     /* Set url with applied filters */
     useEffect(() => {
         setURL(u => {
-            let originalURL = `${process.env.REACT_APP_API_URL}/assets?assetType=Asset`;
+            let originalURL = `${import.meta.env.VITE_API_URL}/assets?assetType=Asset`;
             const splitUpURL = JSON.parse('{"' + decodeURI(u).replace(/"/g, '\\"').replace(/&/g, '","').replace(/=/g, '":"') + '"}');
             const necessaryParts = Object.keys(splitUpURL)
                 .filter(item => ["inAssembly", "isAssembly"].includes(item))
